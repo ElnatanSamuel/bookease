@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: bookease-db
+    restart: always
+    environment:
+      POSTGRES_USER: bookease
+      POSTGRES_PASSWORD: bookease123
+      POSTGRES_DB: bookease
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: .
+    container_name: bookease-backend
+    restart: always
+    ports:
+      - '3001:3001'
+    environment:
+      DATABASE_URL: postgresql://bookease:bookease123@postgres:5432/bookease?schema=public
+      JWT_SECRET: your-super-secret-jwt-key
+      JWT_EXPIRATION: 7d
+      PORT: 3001
+      NODE_ENV: production
+    depends_on:
+      - postgres
+    command: sh -c "npx prisma migrate deploy && npm run start:prod"
+
+volumes:
+  postgres_data:
